@@ -1,0 +1,29 @@
+name: CP71 local browser checks
+on:
+  push:
+    branches: [qa-cp71-travel]
+permissions:
+  contents: read
+jobs:
+  browser:
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    steps:
+      - name: Test public static build on loopback with Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q
+          git fetch -q --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          node qa/prepare.mjs
+          python3 -m http.server 8117 --bind 127.0.0.1 >/dev/null 2>&1 &
+          srv=$!
+          trap 'kill "$srv"' EXIT
+          sleep 1
+          for width in 390 1366; do
+            page="$(mktemp)"
+            google-chrome --headless --disable-gpu --disable-background-networking --no-first-run --window-size="$width,915" --user-data-dir="$(mktemp -d)" --virtual-time-budget=12000 --dump-dom http://127.0.0.1:8117/ > "$page"
+            grep -o 'CP71_BROWSER_[^<]*' "$page" || true
+            grep -q 'CP71_BROWSER_OK' "$page"
+          done
