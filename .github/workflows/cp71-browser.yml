@@ -21,9 +21,4 @@ jobs:
           srv=$!
           trap 'kill "$srv"' EXIT
           sleep 1
-          for width in 390 1366; do
-            page="$(mktemp)"
-            google-chrome --headless --disable-gpu --disable-background-networking --no-first-run --window-size="$width,915" --user-data-dir="$(mktemp -d)" --virtual-time-budget=12000 --dump-dom http://127.0.0.1:8117/ > "$page"
-            grep -o 'CP71_BROWSER_[^<]*' "$page" || true
-            grep -q 'CP71_BROWSER_OK' "$page"
-          done
+          node qa/chrome.mjs
