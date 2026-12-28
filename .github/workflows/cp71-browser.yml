@@ -16,6 +16,13 @@ jobs:
           git init -q
           git fetch -q --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
+          node qa/portable.mjs
+          git diff --exit-code --quiet -- Magnarius-Universe-CP71.html
+          for asset in index.html sw.js privacy.html assets/index-CP71-1.js assets/travel-CP71-1.js assets/travel-CP71-1.css; do
+            curl -fsSL --retry 3 --max-time 40 "https://kovacik92lubomir-cyber.github.io/magnarius-universe-app/$asset?release=929dee502ca3" -o "$RUNNER_TEMP/public-cp71"
+            cmp "$asset" "$RUNNER_TEMP/public-cp71"
+            echo "CP71_LIVE_MATCH $asset"
+          done
           node qa/prepare.mjs
           python3 -m http.server 8117 --bind 127.0.0.1 >/dev/null 2>&1 &
           srv=$!

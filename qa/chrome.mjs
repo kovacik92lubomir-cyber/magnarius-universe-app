@@ -57,5 +57,16 @@ await (async function localChrome(){
     const ok=await read("Promise.all(['assets/travel-CP71-1.js','assets/travel-CP71-1.css'].map(p=>fetch(p).then(r=>r.ok))).then(rows=>rows.every(Boolean))");
     if(!ok)throw Error("Offline assets unavailable");
     console.log("CP71_OFFLINE_OK static assets "+count);
+    const {pathToFileURL}=await import("node:url");
+    const portable=pathToFileURL(process.cwd()+"/Magnarius-Universe-CP71.html").href;
+    await call("Page.navigate",{url:portable});
+    await wait("location.protocol==='file:' && !navigator.onLine && document.title.includes('CP71') && document.querySelector('#root')?.textContent.includes('Moje knihovna')","portable file offline");
+    if(!await read("!!document.querySelector('#root button') && document.querySelectorAll('style').length>0"))throw Error("Portable controls missing");
+    console.log("CP71_PORTABLE_OK");
+    await call("Network.emulateNetworkConditions",{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
+    await call("Page.navigate",{url:"https://kovacik92lubomir-cyber.github.io/magnarius-universe-app/?build=929dee502ca3"});
+    await wait("location.hostname==='kovacik92lubomir-cyber.github.io' && document.title.includes('CP71') && document.querySelector('#root')?.textContent.includes('Moje knihovna')","public Pages");
+    if(!await read("!!performance.getEntriesByType('resource').find(e=>e.name.endsWith('/assets/travel-CP71-1.js'))"))throw Error("Live travel module missing");
+    console.log("CP71_LIVE_OK "+await read("document.title"));
   }finally{browser.kill("SIGTERM")}
 })();
